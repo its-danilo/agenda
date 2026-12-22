@@ -54,9 +54,12 @@ não perde a sequência nos dias de folga.
    Ambas são chaves **públicas** (vão no bundle do navegador). Quem protege os dados é a RLS.
    A chave `service_role` **não** deve ser usada aqui.
 4. Abra o app, use **Criar conta** e defina sua senha.
-5. No painel do Supabase → *Authentication → Providers → Email*, **desative** "Allow new users to
-   sign up" para que só a sua conta exista.
-6. Na Vercel, cadastre as mesmas duas variáveis em *Settings → Environment Variables* e refaça o deploy.
+5. No painel do Supabase → *Authentication → Sign In / Providers*, deixe "Allow new users to sign up"
+   **ativado** para aceitar novas contas (ou desative, para que só as contas existentes entrem).
+6. Em *Authentication → URL Configuration*, ponha o endereço do app na "Site URL" e em "Redirect URLs":
+   o link de "Esqueci a senha" volta para lá. O envio padrão do Supabase só atende e-mails da equipe do
+   projeto; para os demais usuários, configure um SMTP próprio.
+7. Na Vercel, cadastre as mesmas duas variáveis em *Settings → Environment Variables* e refaça o deploy.
 
 ## Como rodar
 

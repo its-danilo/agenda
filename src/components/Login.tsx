@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { exigirSupabase } from '../lib/supabase';
+import { exigirSupabase, linkInvalido } from '../lib/supabase';
 import { entrarNaDemo } from '../lib/demo';
 
 type Modo = 'entrar' | 'criar' | 'recuperar';
@@ -24,6 +24,8 @@ function traduzirErro(msg: string): string {
     return 'A senha precisa ter pelo menos 6 caracteres.';
   if (m.includes('signups not allowed') || m.includes('signup is disabled'))
     return 'Cadastro de novas contas está desativado.';
+  if (m.includes('not authorized'))
+    return 'O servidor ainda não consegue enviar e-mails para esse endereço.';
   if (m.includes('rate limit') || m.includes('too many'))
     return 'Muitas tentativas seguidas. Espere um pouco.';
   if (m.includes('failed to fetch') || m.includes('network'))
@@ -31,11 +33,15 @@ function traduzirErro(msg: string): string {
   return msg;
 }
 
-export function Login() {
+export function Login({ linkFalhou = false }: { linkFalhou?: boolean }) {
   const [modo, setModo] = useState<Modo>('entrar');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
-  const [erro, setErro] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(
+    linkFalhou || linkInvalido
+      ? 'O link expirou ou já foi usado. Peça outro em "Esqueci a senha".'
+      : null,
+  );
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
 

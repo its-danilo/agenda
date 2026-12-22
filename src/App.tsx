@@ -7,7 +7,7 @@ import {
   prepararStoreParaUsuario,
   useStore,
 } from './store';
-import { supabase, supabaseConfigurado } from './lib/supabase';
+import { supabase, supabaseConfigurado, veioDeRecuperacao } from './lib/supabase';
 import { iniciarSync, marcarContaSemeada, pararSync, sincronizarAgora } from './lib/sync';
 import { lerDadosAntigos, marcarMigracaoFeita, migracaoJaFeita } from './lib/migracao';
 import { emDemo, recomecarDemo, sairDaDemo } from './lib/demo';
@@ -15,6 +15,7 @@ import { NavBar } from './components/NavBar';
 import { MetaForm } from './components/MetaForm';
 import { MigracaoAntiga } from './components/MigracaoAntiga';
 import { Login, SupabaseNaoConfigurado } from './components/Login';
+import { NovaSenha } from './components/NovaSenha';
 import { AvisoAtualizacao } from './components/AvisoAtualizacao';
 import { Hoje } from './components/views/Hoje';
 import { Agenda } from './components/views/Agenda';
@@ -35,7 +36,7 @@ function useDesktop() {
   return desktop;
 }
 
-type Fase = 'carregando' | 'deslogado' | 'preparando' | 'migracao' | 'pronto' | 'erro';
+type Fase = 'carregando' | 'novaSenha' | 'deslogado' | 'preparando' | 'migracao' | 'pronto' | 'erro';
 
 export default function App() {
   return emDemo ? <AppDemo /> : <AppConta />;
@@ -92,6 +93,10 @@ function AppConta() {
   const usuarioPreparado = useRef<string | null>(null);
   const precisaSemear = useRef(false);
   const usuarioId = useRef<string | null>(null);
+  // Enquanto true, a sessão do link serve só para definir a senha nova.
+  const recuperando = useRef(veioDeRecuperacao);
+  const [emailRecuperado, setEmailRecuperado] = useState<string | undefined>();
+  const [linkFalhou, setLinkFalhou] = useState(false);
 
   const preparar = useCallback(async (userId: string) => {
     if (usuarioPreparado.current === userId) return;
@@ -138,11 +143,26 @@ function AppConta() {
 
     let vivo = true;
 
-    supabase.auth.getSession().then(({ data }) => {
+    const auth = supabase.auth;
+    void (async () => {
+      // Se o link falhou, getSession devolveria a sessão antiga do aparelho:
+      // sem esta checagem, a senha trocada poderia ser a de outra conta.
+      const { error } = await auth.initialize();
+      const { data } = await auth.getSession();
       if (!vivo) return;
+      if (recuperando.current) {
+        if (!error && data.session) {
+          usuarioId.current = data.session.user.id;
+          setEmailRecuperado(data.session.user.email);
+          setFase('novaSenha');
+          return;
+        }
+        recuperando.current = false;
+        setLinkFalhou(true);
+      }
       if (data.session) void preparar(data.session.user.id);
       else setFase('deslogado');
-    });
+    })();
 
     const { data: sub } = supabase.auth.onAuthStateChange((evento, sessao) => {
       if (!vivo) return;
@@ -155,6 +175,7 @@ function AppConta() {
         setFase('deslogado');
         return;
       }
+      if (recuperando.current) return;
       void preparar(sessao.user.id);
     });
 
@@ -189,6 +210,18 @@ function AppConta() {
     return <Carregando texto={fase === 'preparando' ? 'Sincronizando sua agenda...' : ''} />;
   }
 
+  if (fase === 'novaSenha') {
+    return (
+      <NovaSenha
+        email={emailRecuperado}
+        onConcluir={() => {
+          recuperando.current = false;
+          if (usuarioId.current) void preparar(usuarioId.current);
+        }}
+      />
+    );
+  }
+
   if (fase === 'erro') {
     return (
       <TelaErro
@@ -207,7 +240,7 @@ function AppConta() {
   if (fase === 'deslogado')
     return (
       <>
-        <Login />
+        <Login linkFalhou={linkFalhou} />
         {aviso}
       </>
     );
