@@ -6,6 +6,7 @@
  * não pode perder o streak nos dias de folga, e um merge entre aparelhos não
  * pode engolir dias já cumpridos.
  */
+import { createJSONStorage } from 'zustand/middleware';
 import type { Meta } from '../src/types';
 import {
   devidaEm,
@@ -28,6 +29,7 @@ import {
 } from '../src/lib/migracao';
 import { metasDemo, metasSeed } from '../src/data/seed';
 import { ehRecorrente } from '../src/types';
+import { prepararStoreParaDemo, useStore } from '../src/store';
 import { hojeISO } from '../src/lib/dates';
 import {
   atrasadas,
@@ -415,6 +417,33 @@ console.log('revisao');
     demo.filter((m) => m.status !== 'ativa').every((m) => m.historico.length === 0),
   );
   eq('demo e estavel entre recargas', JSON.stringify(metasDemo(metasSeed()).map((m) => m.historico)), JSON.stringify(demo.map((m) => m.historico)));
+}
+
+// ── Conta nova ────────────────────────────────────────────────────────────
+{
+  // O Node não tem localStorage: este vive só na memória do teste.
+  const memoria = new Map<string, string>();
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (k: string) => memoria.get(k) ?? null,
+      setItem: (k: string, v: string) => void memoria.set(k, v),
+      removeItem: (k: string) => void memoria.delete(k),
+    },
+  });
+  useStore.persist.setOptions({ storage: createJSONStorage(() => localStorage) });
+
+  useStore.getState().semear();
+  const s = useStore.getState();
+  eq('conta nova nasce sem metas', s.metas.length, 0);
+  eq('conta nova nasce sem etiquetas', s.etiquetas.length, 0);
+  ok('conta nova tem as prioridades padrao', s.prioridades.length === 4 && s.sujos.prioridades.length === 4);
+
+  useStore.setState({ semeado: false });
+  await prepararStoreParaDemo();
+  const d = useStore.getState();
+  ok('demo continua com metas e etiquetas de exemplo', d.metas.length > 0 && d.etiquetas.length > 0);
+  eq('demo nao deixa nada pendente para a nuvem', d.sujos.metas.length + d.sujos.prioridades.length, 0);
 }
 
 console.log('');

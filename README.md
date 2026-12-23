@@ -94,7 +94,7 @@ testes/logica.ts           # testes sem framework (npm test)
 src/
   types.ts                 # tipos e constantes (horizontes, cadências, status)
   store.ts                 # estado global (zustand) + fila de sincronização
-  data/seed.ts             # itens iniciais de uma conta nova
+  data/seed.ts             # prioridades padrão + metas de exemplo do ?demo
   lib/
     supabase.ts            # cliente
     sync.ts                # push/pull, realtime, fila offline

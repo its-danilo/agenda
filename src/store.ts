@@ -116,9 +116,10 @@ function comSujo(sujos: Sujos, tabela: Tabela, ...ids: string[]): Sujos {
 /**
  * Estado de um aparelho novo: vazio.
  *
- * As metas iniciais NÃO são plantadas aqui. Antes da nuvem isso fazia sentido;
- * agora duplicaria tudo a cada navegador novo. O seed roda uma vez por conta,
- * via `semear()`, quando o servidor diz que a conta nunca foi inicializada.
+ * As prioridades padrão NÃO são plantadas aqui: duplicariam a cada navegador
+ * novo. Entram uma vez por conta, via `semear()`, quando o servidor diz que a
+ * conta nunca foi inicializada. Conta nova nasce sem metas nem etiquetas: as
+ * do seed são só para a demonstração (`?demo`).
  */
 function estadoVazio() {
   return {
@@ -407,19 +408,17 @@ export const useStore = create<Estado>()(
 
       semear: () =>
         set(() => {
-          const metas = metasSeed().map((m) => ({ ...m, atualizadoEm: agora() }));
-          const etiquetas = ETIQUETAS_SEED.map((e) => ({ ...e, atualizadoEm: agora() }));
           const prioridades = PRIORIDADES_SEED.map((p) => ({ ...p, atualizadoEm: agora() }));
           return {
-            metas,
-            etiquetas,
+            metas: [],
+            etiquetas: [],
             prioridades,
             limiteFoco: 6,
             configAtualizadaEm: agora(),
             semeado: true,
             sujos: {
-              metas: metas.map((m) => m.id),
-              etiquetas: etiquetas.map((e) => e.id),
+              metas: [],
+              etiquetas: [],
               prioridades: prioridades.map((p) => p.id),
               config: true,
             },
@@ -553,7 +552,11 @@ export async function prepararStoreParaDemo() {
   await useStore.persist.rehydrate();
   if (!useStore.getState().semeado) {
     useStore.getState().semear();
-    useStore.setState((s) => ({ metas: metasDemo(s.metas), sujos: SUJOS_VAZIOS }));
+    useStore.setState({
+      metas: metasDemo(metasSeed()),
+      etiquetas: ETIQUETAS_SEED.map((e) => ({ ...e, atualizadoEm: agora() })),
+      sujos: SUJOS_VAZIOS,
+    });
   }
 }
 
