@@ -71,7 +71,7 @@ export function Login({ linkFalhou = false }: { linkFalhou?: boolean }) {
           redirectTo: window.location.origin,
         });
         if (error) throw error;
-        setAviso('Link de recuperação enviado. Confira sua caixa de entrada.');
+        setAviso('Link de recuperação enviado. Se não aparecer na caixa de entrada, olhe no spam.');
         setModo('entrar');
       }
     } catch (err) {
